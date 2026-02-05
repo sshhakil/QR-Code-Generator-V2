@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Digital Profile</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    padding: 20px;
+}
+.card {
+    background: white;
+    max-width: 400px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.15);
+    text-align: center;
+}
+h2 { margin-bottom: 5px; }
+.btn {
+    display: block;
+    margin: 8px 0;
+    padding: 10px;
+    background: #004aad;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+.expired {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="profile"></div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const data = params.get("data");
+
+if (!data) {
+    document.getElementById("profile").innerHTML = "Invalid QR";
+} else {
+    const user = JSON.parse(atob(data));
+
+    const isExpired = user.validity && new Date(user.validity) < new Date();
+
+    if (isExpired) {
+        document.getElementById("profile").innerHTML =
+            "<div class='expired'>⚠ This QR Code has expired</div>";
+    } else {
+        document.getElementById("profile").innerHTML = `
+            <h2>${user.name}</h2>
+            <p>${user.designation}</p>
+            <p><strong>${user.company}</strong></p>
+            <p>${user.phone}</p>
+            <p>${user.address}</p>
+
+            <a class="btn" href="tel:${user.phone}">📞 Call</a>
+            <a class="btn" href="https://wa.me/${user.phone.replace(/\D/g,'')}">💬 WhatsApp</a>
+            <a class="btn" href="#" onclick="downloadVCard()">💾 Save Contact</a>
+        `;
+    }
+
+    window.downloadVCard = function () {
+        const vCard = `
+BEGIN:VCARD
+VERSION:3.0
+FN:${user.name}
+ORG:${user.company}
+TITLE:${user.designation}
+TEL:${user.phone}
+ADR:;;${user.address}
+END:VCARD
+`.trim();
+
+        const blob = new Blob([vCard], { type: "text/vcard" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${user.name}.vcf`;
+        link.click();
+    }
+}
+</script>
+
+</body>
+</html>
